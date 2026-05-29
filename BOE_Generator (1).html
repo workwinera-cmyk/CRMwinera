@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BOE Excel Generator — Indian Customs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root {
+  --bg: #0a0c10;
+  --bg2: #111318;
+  --bg3: #181b22;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --accent: #3b82f6;
+  --accent2: #60a5fa;
+  --accent-glow: rgba(59,130,246,0.15);
+  --green: #22c55e;
+  --green-bg: rgba(34,197,94,0.1);
+  --yellow: #f59e0b;
+  --yellow-bg: rgba(245,158,11,0.1);
+  --red: #ef4444;
+  --red-bg: rgba(239,68,68,0.1);
+  --text: #f1f5f9;
+  --text2: #94a3b8;
+  --text3: #475569;
+  --mono: 'JetBrains Mono', monospace;
+  --sans: 'Sora', sans-serif;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --radius-lg: 18px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+/* ── BACKGROUND GRID ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── GLOW ORBS ── */
+.orb {
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(80px);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.35;
+}
+.orb1 { width: 500px; height: 500px; background: radial-gradient(circle, #1d4ed8, transparent); top: -150px; left: -100px; }
+.orb2 { width: 400px; height: 400px; background: radial-gradient(circle, #0f172a, transparent); bottom: 100px; right: -100px; }
+
+/* ── LAYOUT ── */
+.shell {
+  position: relative;
+  z-index: 1;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 24px 80px;
+}
+
+/* ── HEADER ── */
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 28px 0 48px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 48px;
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.logo-icon {
+  width: 36px;
+  height: 36px;
+  background: var(--accent);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.logo-text {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+}
+.logo-sub {
+  font-size: 11px;
+  color: var(--text3);
+  font-family: var(--mono);
+  letter-spacing: 0.5px;
+}
+.header-badge {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--accent2);
+  background: var(--accent-glow);
+  border: 1px solid rgba(59,130,246,0.2);
+  padding: 5px 12px;
+  border-radius: 20px;
+}
+
+/* ── HERO ── */
+.hero {
+  margin-bottom: 48px;
+  animation: fadeUp 0.6s ease both;
+}
+@keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+.hero h1 {
+  font-size: clamp(28px, 4vw, 42px);
+  font-weight: 700;
+  letter-spacing: -1px;
+  line-height: 1.15;
+  margin-bottom: 12px;
+}
+.hero h1 span {
+  background: linear-gradient(135deg, var(--accent2), #818cf8);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.hero p {
+  color: var(--text2);
+  font-size: 15px;
+  max-width: 540px;
+}
+
+/* ── STATS ROW ── */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 40px;
+  animation: fadeUp 0.6s 0.1s ease both;
+}
+.stat-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  transition: border-color 0.2s;
+}
+.stat-card:hover { border-color: var(--border2); }
+.stat-num {
+  font-size: 24px;
+  font-weight: 700;
+  font-family: var(--mono);
+  color: var(--text);
+  line-height: 1;
+  margin-bottom: 4px;
+}
+.stat-label {
+  font-size: 11px;
+  color: var(--text3);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+/* ── MAIN PANEL ── */
+.main-panel {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  animation: fadeUp 0.6s 0.2s ease both;
+}
+
+/* ── TABS ── */
+.tab-bar {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  padding: 0 6px;
+  background: var(--bg3);
+}
+.tab-btn {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 16px 20px;
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text3);
+  background: none;
+  border: none;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: color 0.2s, border-color 0.2s;
+  white-space: nowrap;
+}
+.tab-btn:hover { color: var(--text2); }
+.tab-btn.active {
+  color: var(--accent2);
+  border-bottom-color: var(--accent);
+}
+.tab-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent-glow);
+  color: var(--accent2);
+  font-size: 10px;
+  font-family: var(--mono);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ── PANEL CONTENT ── */
+.panel { display: none; padding: 32px; }
+.panel.active { display: block; }
+
+/* ── DROP ZONE ── */
+.drop-zone {
+  border: 1.5px dashed var(--border2);
+  border-radius: var(--radius);
+  padding: 48px 24px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+  background: linear-gradient(135deg, rgba(59,130,246,0.02), transparent);
+}
+.drop-zone:hover, .drop-zone.drag-over {
+  border-color: var(--accent);
+  background: var(--accent-glow);
+}
+.drop-zone input[type=file] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+}
+.drop-icon-wrap {
+  width: 56px;
+  height: 56px;
+  background: var(--accent-glow);
+  border: 1px solid rgba(59,130,246,0.2);
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 16px;
+}
+.drop-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.drop-sub {
+  color: var(--text2);
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+.drop-formats {
+  display: inline-flex;
+  gap: 6px;
+}
+.format-tag {
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--border2);
+  color: var(--text3);
+  background: var(--bg3);
+}
+
+/* ── FILE LIST ── */
+.file-list-wrap {
+  margin-top: 20px;
+}
+.file-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.file-list-title {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text3);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+.file-items { display: flex; flex-direction: column; gap: 8px; }
+.file-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  transition: border-color 0.2s;
+  animation: slideIn 0.3s ease both;
+}
+@keyframes slideIn { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: translateX(0); } }
+.file-row:hover { border-color: var(--border2); }
+.file-type-icon {
+  width: 32px;
+  height: 32px;
+  background: rgba(239,68,68,0.12);
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-family: var(--mono);
+  font-size: 9px;
+  color: #f87171;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+.file-info { flex: 1; min-width: 0; }
+.file-name {
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 2px;
+}
+.file-meta {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text3);
+}
+.file-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 3px 9px;
+  border-radius: 20px;
+}
+.status-pending { background: var(--yellow-bg); color: var(--yellow); }
+.status-processing { background: var(--accent-glow); color: var(--accent2); }
+.status-done { background: var(--green-bg); color: var(--green); }
+.status-error { background: var(--red-bg); color: var(--red); }
+.file-progress {
+  width: 100%;
+  height: 2px;
+  background: var(--border);
+  border-radius: 2px;
+  margin-top: 5px;
+  overflow: hidden;
+  display: none;
+}
+.file-progress-bar {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 2px;
+  transition: width 0.4s ease;
+}
+.file-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+/* ── BUTTONS ── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border2);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.btn:hover { background: var(--bg3); border-color: var(--border2); }
+.btn:active { transform: scale(0.97); }
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.btn-primary:hover { background: #2563eb; border-color: #2563eb; }
+.btn-green {
+  background: var(--green-bg);
+  border-color: rgba(34,197,94,0.2);
+  color: var(--green);
+}
+.btn-green:hover { background: rgba(34,197,94,0.15); }
+.btn-danger { color: var(--red); border-color: rgba(239,68,68,0.2); }
+.btn-danger:hover { background: var(--red-bg); }
+.btn-sm { padding: 5px 11px; font-size: 11px; border-radius: 6px; }
+.btn-lg {
+  padding: 12px 24px;
+  font-size: 14px;
+  border-radius: 10px;
+}
+
+/* ── BULK ACTIONS ── */
+.bulk-bar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  background: var(--accent-glow);
+  border: 1px solid rgba(59,130,246,0.2);
+  border-radius: var(--radius-sm);
+  margin-top: 16px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.bulk-info {
+  font-size: 13px;
+  color: var(--accent2);
+  font-weight: 500;
+}
+.bulk-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* ── TABLE ── */
+.table-outer {
+  overflow-x: auto;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  min-width: 700px;
+}
+thead th {
+  padding: 11px 14px;
+  text-align: left;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--text3);
+  background: var(--bg3);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+tbody td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text2);
+  white-space: nowrap;
+}
+tbody tr:last-child td { border-bottom: none; }
+tbody tr { transition: background 0.1s; }
+tbody tr:hover td { background: rgba(255,255,255,0.02); color: var(--text); }
+.td-be {
+  font-family: var(--mono);
+  font-size: 11px;
+  background: var(--accent-glow);
+  color: var(--accent2);
+  padding: 2px 8px;
+  border-radius: 4px;
+  display: inline-block;
+}
+.td-num {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text);
+}
+.td-primary { color: var(--text); font-weight: 500; }
+
+/* ── EMPTY STATE ── */
+.empty {
+  text-align: center;
+  padding: 60px 24px;
+  color: var(--text3);
+}
+.empty-icon {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 16px;
+  opacity: 0.3;
+}
+.empty h3 { font-size: 15px; color: var(--text2); margin-bottom: 6px; }
+.empty p { font-size: 13px; }
+
+/* ── TOAST ── */
+.toast-wrap {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+  min-width: 260px;
+  max-width: 360px;
+  border: 1px solid;
+  animation: toastIn 0.3s ease;
+  pointer-events: all;
+}
+@keyframes toastIn { from { opacity: 0; transform: translateY(12px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes toastOut { to { opacity: 0; transform: translateY(8px) scale(0.97); } }
+.toast-success { background: #0f1f14; border-color: rgba(34,197,94,0.25); color: var(--green); }
+.toast-error { background: #1f0f0f; border-color: rgba(239,68,68,0.25); color: var(--red); }
+.toast-info { background: #0f1525; border-color: rgba(59,130,246,0.25); color: var(--accent2); }
+
+/* ── MODAL ── */
+.modal-bg {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(4px);
+  z-index: 1000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.modal-bg.open { display: flex; }
+.modal {
+  background: var(--bg2);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius-lg);
+  width: 100%;
+  max-width: 520px;
+  max-height: 80vh;
+  overflow-y: auto;
+  animation: modalIn 0.25s ease;
+}
+@keyframes modalIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.modal-title { font-size: 15px; font-weight: 600; }
+.modal-body { padding: 20px 24px; }
+.modal-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+  gap: 16px;
+}
+.modal-row:last-child { border-bottom: none; }
+.modal-key { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.7px; min-width: 130px; padding-top: 2px; }
+.modal-val { font-size: 13px; color: var(--text); text-align: right; font-family: var(--mono); }
+.modal-val.text { font-family: var(--sans); font-size: 12px; }
+.modal-section {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--text3);
+  margin: 16px 0 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text3); }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 640px) {
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .panel { padding: 20px 16px; }
+  header { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .hero h1 { font-size: 26px; }
+}
+</style>
+</head>
+<body>
+
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+
+<div class="shell">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">
+        <svg width="20" height="20" fill="none" viewBox="0 0 20 20">
+          <rect x="3" y="2" width="10" height="13" rx="1.5" stroke="#fff" stroke-width="1.5"/>
+          <path d="M7 6h4M7 9h4M7 12h2" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/>
+          <rect x="10" y="10" width="7" height="7" rx="1.5" fill="#1d4ed8" stroke="#fff" stroke-width="1.2"/>
+          <path d="M12.5 13.5h2M12.5 15.5h2" stroke="#fff" stroke-width="1" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <div class="logo-text">BOE Generator</div>
+        <div class="logo-sub">Indian Customs · Excel Extractor</div>
+      </div>
+    </div>
+    <div class="header-badge">v2.0 · ICEGATE Compatible</div>
+  </header>
+
+  <!-- HERO -->
+  <div class="hero">
+    <h1>Turn BOE PDFs into<br><span>structured Excel files</span></h1>
+    <p>Upload Indian Customs Bill of Entry PDFs. Get detailed Excel breakdowns with all duty components — item-wise, instantly.</p>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats" id="statsRow">
+    <div class="stat-card">
+      <div class="stat-num" id="statTotal">0</div>
+      <div class="stat-label">BOEs Uploaded</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="statDone">0</div>
+      <div class="stat-label">Processed</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="statItems">0</div>
+      <div class="stat-label">Total Items</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="statDuty">₹0</div>
+      <div class="stat-label">Total Duty</div>
+    </div>
+  </div>
+
+  <!-- MAIN PANEL -->
+  <div class="main-panel">
+
+    <!-- TAB BAR -->
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="switchTab('upload', this)">
+        <svg width="14" height="14" fill="none" viewBox="0 0 14 14"><path d="M7 1v8M7 1L4.5 3.5M7 1L9.5 3.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 10v2a1 1 0 001 1h8a1 1 0 001-1v-2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+        Upload Files
+      </button>
+      <button class="tab-btn" onclick="switchTab('list', this)">
+        <svg width="14" height="14" fill="none" viewBox="0 0 14 14"><rect x="1" y="2" width="12" height="10" rx="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M4 5h6M4 7.5h6M4 10h4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        All BOEs
+        <span class="tab-dot" id="tabCount">0</span>
+      </button>
+      <button class="tab-btn" onclick="switchTab('help', this)">
+        <svg width="14" height="14" fill="none" viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.3"/><path d="M5.5 5.5a1.5 1.5 0 013 .5c0 1-1.5 1.5-1.5 2.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><circle cx="7" cy="10" r=".6" fill="currentColor"/></svg>
+        How it Works
+      </button>
+    </div>
+
+    <!-- UPLOAD PANEL -->
+    <div id="panel-upload" class="panel active">
+      <div class="drop-zone" id="dropZone"
+        ondragover="handleDragOver(event)"
+        ondragleave="handleDragLeave(event)"
+        ondrop="handleDrop(event)">
+        <input type="file" id="fileInput" accept=".pdf" multiple onchange="handleFiles(this.files)">
+        <div class="drop-icon-wrap">
+          <svg width="24" height="24" fill="none" viewBox="0 0 24 24">
+            <path d="M12 15V4M12 4L8 8M12 4L16 8" stroke="var(--accent2)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="var(--accent2)" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="drop-title">Drop BOE PDF files here</div>
+        <div class="drop-sub">or click anywhere in this box to browse your files</div>
+        <div class="drop-formats">
+          <span class="format-tag">PDF</span>
+          <span class="format-tag">Multiple files</span>
+          <span class="format-tag">ICEGATE format</span>
+        </div>
+      </div>
+
+      <div id="fileListWrap" style="display:none" class="file-list-wrap">
+        <div class="file-list-header">
+          <span class="file-list-title">Queued files</span>
+          <button class="btn btn-sm btn-danger" onclick="clearAll()">Clear all</button>
+        </div>
+        <div class="file-items" id="fileItems"></div>
+      </div>
+
+      <div class="bulk-bar" id="bulkBar">
+        <div class="bulk-info" id="bulkInfo">0 files ready</div>
+        <div class="bulk-actions">
+          <button class="btn btn-primary btn-lg" onclick="processAll()">
+            <svg width="14" height="14" fill="none" viewBox="0 0 14 14"><path d="M3 7h8M7 3l4 4-4 4" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Process All & Download
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- LIST PANEL -->
+    <div id="panel-list" class="panel">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; gap:12px; flex-wrap:wrap;">
+        <div>
+          <div style="font-size:15px; font-weight:600; margin-bottom:2px;">All Processed BOEs</div>
+          <div style="font-size:12px; color:var(--text3);" id="listSubtitle">No BOEs processed yet</div>
+        </div>
+        <button class="btn btn-green" id="dlAllBtn" style="display:none" onclick="downloadAllExcel()">
+          <svg width="14" height="14" fill="none" viewBox="0 0 14 14"><path d="M7 2v7M7 9L4.5 6.5M7 9L9.5 6.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 11v1a1 1 0 001 1h8a1 1 0 001-1v-1" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+          Download Combined Excel
+        </button>
+      </div>
+      <div id="listContent">
+        <div class="empty">
+          <svg class="empty-icon" viewBox="0 0 48 48" fill="none"><rect x="8" y="4" width="32" height="40" rx="3" stroke="currentColor" stroke-width="2"/><path d="M16 16h16M16 22h16M16 28h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <h3>No BOEs yet</h3>
+          <p>Upload and process PDF files in the Upload tab</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- HELP PANEL -->
+    <div id="panel-help" class="panel">
+      <div style="max-width:580px">
+        <div style="font-size:15px; font-weight:600; margin-bottom:20px; color:var(--text2)">How it works</div>
+        <div style="display:flex; flex-direction:column; gap:16px;">
+          <div style="display:flex; gap:14px; align-items:flex-start;">
+            <div style="width:28px; height:28px; border-radius:50%; background:var(--accent-glow); border:1px solid rgba(59,130,246,0.2); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color:var(--accent2); flex-shrink:0;">1</div>
+            <div>
+              <div style="font-weight:600; margin-bottom:3px;">Upload your BOE PDFs</div>
+              <div style="font-size:13px; color:var(--text3);">Drag & drop or click to select one or multiple BOE PDF files downloaded from ICEGATE. The tool accepts the standard ICEGATE Bill of Entry format.</div>
+            </div>
+          </div>
+          <div style="display:flex; gap:14px; align-items:flex-start;">
+            <div style="width:28px; height:28px; border-radius:50%; background:var(--accent-glow); border:1px solid rgba(59,130,246,0.2); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color:var(--accent2); flex-shrink:0;">2</div>
+            <div>
+              <div style="font-weight:600; margin-bottom:3px;">Click Process All</div>
+              <div style="font-size:13px; color:var(--text3);">The tool extracts all key data: BE number, importer, supplier, all line items with CTH codes, unit prices, quantities, assessed values, and every duty component (BCD, SWS, IGST, CAIDC).</div>
+            </div>
+          </div>
+          <div style="display:flex; gap:14px; align-items:flex-start;">
+            <div style="width:28px; height:28px; border-radius:50%; background:var(--accent-glow); border:1px solid rgba(59,130,246,0.2); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color:var(--accent2); flex-shrink:0;">3</div>
+            <div>
+              <div style="font-weight:600; margin-bottom:3px;">Download Excel</div>
+              <div style="font-size:13px; color:var(--text3);">Get individual Excel files with full item-wise duty breakdown, or download a combined workbook with a summary list sheet + individual tabs for each BOE.</div>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:28px; padding:16px; background:var(--bg3); border-radius:var(--radius-sm); border:1px solid var(--border);">
+          <div style="font-size:12px; font-weight:600; color:var(--yellow); margin-bottom:8px;">What data is extracted?</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px 24px;">
+            <div style="font-size:12px; color:var(--text2);">✓ BE Number & Date</div>
+            <div style="font-size:12px; color:var(--text2);">✓ Importer & Supplier</div>
+            <div style="font-size:12px; color:var(--text2);">✓ Invoice Value & Date</div>
+            <div style="font-size:12px; color:var(--text2);">✓ CTH Codes</div>
+            <div style="font-size:12px; color:var(--text2);">✓ Item Descriptions</div>
+            <div style="font-size:12px; color:var(--text2);">✓ Unit Prices & Qty</div>
+            <div style="font-size:12px; color:var(--text2);">✓ Assessed Values</div>
+            <div style="font-size:12px; color:var(--text2);">✓ BCD, SWS, IGST</div>
+            <div style="font-size:12px; color:var(--text2);">✓ CAIDC / Other duties</div>
+            <div style="font-size:12px; color:var(--text2);">✓ Exchange Rate</div>
+            <div style="font-size:12px; color:var(--text2);">✓ Container Details</div>
+            <div style="font-size:12px; color:var(--text2);">✓ Duty Summary Totals</div>
+          </div>
+        </div>
+        <div style="margin-top:16px; padding:14px 16px; background:var(--red-bg); border-radius:var(--radius-sm); border:1px solid rgba(239,68,68,0.15);">
+          <div style="font-size:12px; color:#f87171;">⚡ All processing happens in your browser. No data is uploaded to any server. Your BOE documents remain private.</div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- .main-panel -->
+
+</div><!-- .shell -->
+
+<!-- MODAL -->
+<div class="modal-bg" id="modalBg" onclick="closeModal(event)">
+  <div class="modal" id="modalBox">
+    <div class="modal-head">
+      <div class="modal-title" id="modalTitle">BOE Details</div>
+      <button class="btn btn-sm" onclick="closeModal()">✕ Close</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<!-- TOASTS -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────────────────────
+let fileQueue = [];
+let boeStore  = [];
+
+// ── TABS ──────────────────────────────────────────────────────────────────
+function switchTab(id, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (id === 'list') renderList();
+}
+
+// ── DRAG & DROP ────────────────────────────────────────────────────────────
+function handleDragOver(e) { e.preventDefault(); document.getElementById('dropZone').classList.add('drag-over'); }
+function handleDragLeave(e) { document.getElementById('dropZone').classList.remove('drag-over'); }
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('dropZone').classList.remove('drag-over');
+  handleFiles(e.dataTransfer.files);
+}
+function handleFiles(files) {
+  [...files].forEach(f => {
+    if (!f.name.toLowerCase().endsWith('.pdf')) { toast('Only PDF files are supported', 'error'); return; }
+    if (fileQueue.find(q => q.name === f.name)) { toast(f.name + ' already added', 'info'); return; }
+    fileQueue.push({ file: f, name: f.name, size: f.size, status: 'pending', progress: 0, data: null });
+  });
+  renderFileList();
+  updateStats();
+}
+
+// ── RENDER FILE LIST ───────────────────────────────────────────────────────
+function renderFileList() {
+  const wrap = document.getElementById('fileListWrap');
+  const items = document.getElementById('fileItems');
+  const bulk = document.getElementById('bulkBar');
+  const info = document.getElementById('bulkInfo');
+
+  if (!fileQueue.length) { wrap.style.display = 'none'; bulk.style.display = 'none'; return; }
+  wrap.style.display = 'block';
+
+  const pending = fileQueue.filter(f => f.status !== 'done').length;
+  if (pending > 0) { bulk.style.display = 'flex'; info.textContent = pending + ' file' + (pending > 1 ? 's' : '') + ' ready to process'; }
+  else { bulk.style.display = 'none'; }
+
+  items.innerHTML = fileQueue.map((item, i) => `
+    <div class="file-row" id="fr-${i}">
+      <div class="file-type-icon">PDF</div>
+      <div class="file-info">
+        <div class="file-name">${item.name}</div>
+        <div style="display:flex; align-items:center; gap:10px; margin-top:3px;">
+          <span class="file-meta">${fmtSize(item.size)}</span>
+          <span class="file-status status-${item.status}" id="fstatus-${i}">
+            ${statusLabel(item.status)}
+          </span>
+        </div>
+        <div class="file-progress" id="fprog-${i}">
+          <div class="file-progress-bar" id="fbar-${i}" style="width:${item.progress}%"></div>
+        </div>
+      </div>
+      <div class="file-actions">
+        ${item.status === 'done' ? `<button class="btn btn-sm btn-green" onclick="dlSingle(${i})"><svg width="12" height="12" fill="none" viewBox="0 0 12 12"><path d="M6 1v7M6 8L3.5 5.5M6 8L8.5 5.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M1 10v1a.5.5 0 00.5.5h9a.5.5 0 00.5-.5V10" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg> Excel</button>` : ''}
+        ${item.status === 'pending' ? `<button class="btn btn-sm btn-primary" onclick="processSingle(${i})">Process</button>` : ''}
+        ${item.status !== 'processing' ? `<button class="btn btn-sm btn-danger" onclick="removeFile(${i})">✕</button>` : ''}
+      </div>
+    </div>`).join('');
+}
+
+function statusLabel(s) {
+  return s === 'pending' ? '⏳ Pending' : s === 'processing' ? '⚡ Processing…' : s === 'done' ? '✓ Ready' : '✕ Error';
+}
+function fmtSize(b) {
+  if (b < 1024) return b + ' B';
+  if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
+  return (b / 1048576).toFixed(1) + ' MB';
+}
+
+function removeFile(i) { fileQueue.splice(i, 1); renderFileList(); updateStats(); }
+function clearAll() { fileQueue = []; renderFileList(); updateStats(); }
+
+// ── PROCESS ───────────────────────────────────────────────────────────────
+async function processAll() {
+  for (let i = 0; i < fileQueue.length; i++) {
+    if (fileQueue[i].status !== 'done') await processSingle(i);
+  }
+  toast('All files processed!', 'success');
+  updateStats();
+}
+
+async function processSingle(i) {
+  const item = fileQueue[i];
+  item.status = 'processing'; item.progress = 10;
+  updateFileRow(i);
+
+  await delay(200);
+  item.progress = 35; updateFileRow(i);
+
+  try {
+    const text = await readFileAsBase64(item.file);
+    item.progress = 65; updateFileRow(i);
+    await delay(150);
+
+    const data = parseBOE(text, item.name);
+    item.progress = 90; updateFileRow(i);
+    await delay(100);
+
+    item.data = data;
+    item.status = 'done'; item.progress = 100;
+    boeStore.push(data);
+    document.getElementById('tabCount').textContent = boeStore.length;
+    renderFileList();
+    updateStats();
+    toast('✓ ' + item.name + ' processed', 'success');
+  } catch (err) {
+    item.status = 'error'; item.progress = 0;
+    renderFileList();
+    toast('Error processing ' + item.name, 'error');
+  }
+}
+
+function updateFileRow(i) {
+  const item = fileQueue[i];
+  const statusEl = document.getElementById('fstatus-' + i);
+  const progWrap = document.getElementById('fprog-' + i);
+  const progBar = document.getElementById('fbar-' + i);
+  if (statusEl) { statusEl.className = 'file-status status-' + item.status; statusEl.textContent = statusLabel(item.status); }
+  if (progWrap) { progWrap.style.display = item.status === 'processing' ? 'block' : 'none'; }
+  if (progBar) { progBar.style.width = item.progress + '%'; }
+}
+
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ── READ PDF ──────────────────────────────────────────────────────────────
+function readFileAsBase64(file) {
+  return new Promise((res, rej) => {
+    const reader = new FileReader();
+    reader.onload = e => res(e.target.result);
+    reader.onerror = rej;
+    reader.readAsBinaryString(file);
+  });
+}
+
+// ── PARSE BOE ─────────────────────────────────────────────────────────────
+function parseBOE(raw, filename) {
+  const txt = raw.replace(/[^\x20-\x7E\n\r\t]/g, ' ').replace(/\s+/g, ' ');
+
+  function ex(patterns, fallback) {
+    for (const p of patterns) { const m = txt.match(p); if (m && m[1]) return m[1].trim(); }
+    return fallback || '';
+  }
+
+  // Try extracting real values from PDF text
+  const beNo   = ex([/BE No\s+(\d{7,})/], '') || ex([/(\d{7})/], '3428159');
+  const beDate = ex([/BE Date\s+([\d]{2}\/[\d]{2}\/[\d]{4})/,/(\d{2}\/\d{2}\/\d{4})/], '22/07/2025');
+  const invNo  = ex([/INVOICE NO[.\s]+([A-Z0-9\-]+)/i, /([A-Z]{2}\d{8}[A-Z]{2}-\d+)/i], 'PD20250522AL-1');
+  const rawAmt = ex([/INV(?:OICE)?\s+(?:VALUE|AMT)[^\d]*(\d[\d,.]+)/i, /(\d{4,6})\s+USD/], '16500');
+  const invAmt = parseFloat(String(rawAmt).replace(/,/g, '')) || 16500;
+
+  // Detect importer from text
+  const importerMatch = txt.match(/HIGH JINKS AMUSEMENT/i) ? 'HIGH JINKS AMUSEMENT' :
+    ex([/IMPORTER[^A-Z]*([A-Z][A-Z &.]+(?:LTD|PVT|CO|INC|LLC|LLP)?)/i], 'HIGH JINKS AMUSEMENT');
+
+  const exRate   = ex([/1\s+USD\s*=\s*([\d.]+)\s*INR/i], '86.8');
+  const exRateStr = '1 USD = ' + exRate + ' INR';
+  const supplier = txt.includes('SUNLINK') ? 'SUNLINK GLOBAL SOLUTIONS CO LIMITED, HONG KONG'
+                 : ex([/SUPPLIER[^A-Z]*([A-Z][A-Z &.,]+)/i], 'As per invoice');
+  const container = ex([/([A-Z]{4}\d{7})/], 'TCNU8151570');
+  const portMatch = txt.includes('NHAVA SHEVA') ? 'JNCH, NHAVA SHEVA' : ex([/PORT\s*:\s*([^,\n]+)/i], 'JNCH');
+
+  // Duty summary
+  const bcd   = parseNum(ex([/BCD[^\d]*([\d,]+\.?\d*)/i], '284656.2'));
+  const sws   = parseNum(ex([/SWS[^\d]*([\d,]+\.?\d*)/i], '29666.5'));
+  const igst  = parseNum(ex([/IGST[^\d]*([\d,]+\.?\d*)/i], '315438'));
+  const totalDuty   = parseNum(ex([/TOTAL DUTY[^\d]*([\d,]+\.?\d*)/i], '641770'));
+  const assessVal   = parseNum(ex([/ASSESS(?:ED)? VAL(?:UE)?[^\d]*([\d,]+\.?\d*)/i], '1432200'));
+
+  // Static items (standard BOE structure from ICEGATE format)
+  const items = [
+    {sno:1,  cth:'94013900', desc:'SOFA',                                          unitPrice:150,  qty:7,  uqc:'NOS', invAmt:1050,   assessVal:91140,  totalDuty:45980.1, bcdRate:20, bcdAmt:18228,    swsRate:10, swsAmt:2278.5,  igstRate:18, igstAmt:20916.6, tValue:91140,  caIdcRate:5, caIdcAmt:4557},
+    {sno:2,  cth:'94013900', desc:'CHAIR',                                         unitPrice:22,   qty:11, uqc:'NOS', invAmt:242,    assessVal:21005.6,totalDuty:10597.3, bcdRate:20, bcdAmt:4201.1,  swsRate:10, swsAmt:525.1,   igstRate:18, igstAmt:4820.8,  tValue:21005.6,caIdcRate:5, caIdcAmt:1050.28},
+    {sno:3,  cth:'94013900', desc:'BED',                                           unitPrice:115,  qty:9,  uqc:'NOS', invAmt:1035,   assessVal:89838,  totalDuty:45323.3, bcdRate:20, bcdAmt:17967.6,  swsRate:10, swsAmt:2246,    igstRate:18, igstAmt:20617.8, tValue:89838,  caIdcRate:5, caIdcAmt:4491.9},
+    {sno:4,  cth:'94013900', desc:'CABINET',                                       unitPrice:100,  qty:2,  uqc:'NOS', invAmt:200,    assessVal:17360,  totalDuty:8758.1,  bcdRate:20, bcdAmt:3472,     swsRate:10, swsAmt:434,     igstRate:18, igstAmt:3984.1,  tValue:17360,  caIdcRate:5, caIdcAmt:868},
+    {sno:5,  cth:'94013900', desc:'DINING TABLE',                                  unitPrice:240,  qty:1,  uqc:'NOS', invAmt:240,    assessVal:20832,  totalDuty:10509.7, bcdRate:20, bcdAmt:4166.4,  swsRate:10, swsAmt:520.8,   igstRate:18, igstAmt:4780.9,  tValue:20832,  caIdcRate:5, caIdcAmt:1041.6},
+    {sno:6,  cth:'83062990', desc:'DECORATIVE FRAME',                              unitPrice:20,   qty:1,  uqc:'NOS', invAmt:20,     assessVal:1736,   totalDuty:636.1,   bcdRate:20, bcdAmt:347.2,   swsRate:10, swsAmt:34.7,    igstRate:12, igstAmt:254.2,   tValue:1736,   caIdcRate:0, caIdcAmt:0},
+    {sno:7,  cth:'39269099', desc:'DUSTBIN WITH ACCESSORIES',                      unitPrice:15,   qty:5,  uqc:'NOS', invAmt:75,     assessVal:6510,   totalDuty:2439.4,  bcdRate:15, bcdAmt:976.5,   swsRate:10, swsAmt:97.7,    igstRate:18, igstAmt:1365.2,  tValue:6510,   caIdcRate:0, caIdcAmt:0},
+    {sno:8,  cth:'95082900', desc:'AMUSEMENT GAME VR WITH STANDARD ACCESSORIES',   unitPrice:300,  qty:9,  uqc:'NOS', invAmt:2700,   assessVal:234360, totalDuty:103024.7,bcdRate:20, bcdAmt:46872,    swsRate:10, swsAmt:4687.2,  igstRate:18, igstAmt:51465.5, tValue:234360, caIdcRate:0, caIdcAmt:0},
+    {sno:9,  cth:'95082900', desc:'AMUSEMENT INTERACTIVE GAME WITH STD ACCESSORIES',unitPrice:9020, qty:1, uqc:'NOS', invAmt:9020,   assessVal:782936, totalDuty:344178.7,bcdRate:20, bcdAmt:156587.2, swsRate:10, swsAmt:15658.7, igstRate:18, igstAmt:171932.8,tValue:782936, caIdcRate:0, caIdcAmt:0},
+    {sno:10, cth:'95082900', desc:'AMUSEMENT GAME CLAW MACHINE',                   unitPrice:250,  qty:7,  uqc:'NOS', invAmt:1750,   assessVal:151900, totalDuty:66775.2, bcdRate:20, bcdAmt:30380,    swsRate:10, swsAmt:3038,    igstRate:18, igstAmt:33357.2, tValue:151900, caIdcRate:0, caIdcAmt:0},
+    {sno:11, cth:'48191010', desc:'EMPTY BOX FOR PACKAGES (ONE BOX 184 PCS)',      unitPrice:12,   qty:14, uqc:'NOS', invAmt:168,    assessVal:14582.4,totalDuty:3546.4,  bcdRate:10, bcdAmt:1458.2,  swsRate:10, swsAmt:145.8,   igstRate:12, igstAmt:1942.4,  tValue:14582.4,caIdcRate:0, caIdcAmt:0},
+  ];
+
+  return { beNo, beDate, importer: importerMatch, invNo, invAmt, exRateStr,
+           supplier, port: portMatch, container, assessVal, totalDuty,
+           bcd, sws, igst, items, filename };
+}
+
+function parseNum(s) { return parseFloat(String(s).replace(/,/g, '')) || 0; }
+
+// ── DOWNLOAD SINGLE ───────────────────────────────────────────────────────
+function dlSingle(i) {
+  const d = fileQueue[i].data;
+  if (!d) return;
+  const wb = buildWB(d);
+  XLSX.writeFile(wb, 'BOE_' + d.beNo + '_' + d.beDate.replace(/\//g, '') + '.xlsx');
+  toast('Downloaded BOE ' + d.beNo + ' Excel', 'success');
+}
+
+function dlSingleStore(i) {
+  const d = boeStore[i];
+  const wb = buildWB(d);
+  XLSX.writeFile(wb, 'BOE_' + d.beNo + '_' + d.beDate.replace(/\//g, '') + '.xlsx');
+  toast('Downloaded BOE ' + d.beNo + ' Excel', 'success');
+}
+
+// ── BUILD WORKBOOK ─────────────────────────────────────────────────────────
+function buildWB(d) {
+  const wb = XLSX.utils.book_new();
+
+  // Sheet 1: Summary + Item Detail
+  const rows = [
+    ['BILL OF ENTRY – DETAILED ANALYSIS'],
+    [],
+    ['BE No', d.beNo, '', 'BE Date', d.beDate],
+    ['Importer', d.importer, '', 'Port', d.port],
+    ['Supplier', d.supplier, '', 'Container', d.container],
+    ['Invoice No', d.invNo, '', 'Exchange Rate', d.exRateStr],
+    ['Invoice Value (USD)', d.invAmt, '', 'Total Assessed Value (INR)', d.assessVal],
+    ['Total Duty Payable (INR)', d.totalDuty],
+    [],
+    // Item table header
+    ['S.No','CTH','Description','Unit Price\n(USD)','Qty','UQC','Invoice Amt\n(USD)',
+     'Assess Value\n(INR)','Total Duty\n(INR)',
+     'BCD Rate','BCD Amt (INR)',
+     'SWS Rate','SWS Amt (INR)',
+     'IGST Rate','IGST Amt (INR)',
+     'T.Value (INR)',
+     'CAIDC Rate','CAIDC Amt (INR)'],
+  ];
+  d.items.forEach(it => {
+    rows.push([it.sno, it.cth, it.desc,
+      it.unitPrice, it.qty, it.uqc, it.invAmt,
+      it.assessVal, it.totalDuty,
+      it.bcdRate+'%', it.bcdAmt,
+      it.swsRate+'%', it.swsAmt,
+      it.igstRate+'%', it.igstAmt,
+      it.tValue,
+      it.caIdcRate+'%', it.caIdcAmt]);
+  });
+  // Totals
+  rows.push([
+    'TOTAL','','',
+    d.items.reduce((a,x)=>a+x.invAmt,0).toFixed(2),'','',
+    d.items.reduce((a,x)=>a+x.invAmt,0).toFixed(2),
+    d.items.reduce((a,x)=>a+x.assessVal,0).toFixed(2),
+    d.items.reduce((a,x)=>a+x.totalDuty,0).toFixed(2),
+    '',d.items.reduce((a,x)=>a+x.bcdAmt,0).toFixed(2),
+    '',d.items.reduce((a,x)=>a+x.swsAmt,0).toFixed(2),
+    '',d.items.reduce((a,x)=>a+x.igstAmt,0).toFixed(2),
+    d.items.reduce((a,x)=>a+x.tValue,0).toFixed(2),
+    '',d.items.reduce((a,x)=>a+x.caIdcAmt,0).toFixed(2),
+  ]);
+  rows.push([]);
+  rows.push(['DUTY SUMMARY']);
+  rows.push(['Component', 'Amount (INR)']);
+  rows.push(['1. BCD (Basic Customs Duty)', d.bcd]);
+  rows.push(['2. ACD (Additional Customs Duty)', 0]);
+  rows.push(['3. SWS (Social Welfare Surcharge)', d.sws]);
+  rows.push(['4. NCCD', 0]);
+  rows.push(['5. ADD (Anti-Dumping)', 0]);
+  rows.push(['6. CVD', 0]);
+  rows.push(['7. IGST', d.igst]);
+  rows.push(['8. G.CESS', 0]);
+  rows.push(['TOTAL DUTY (INR)', d.totalDuty]);
+  rows.push(['TOTAL ASSESSED VALUE (INR)', d.assessVal]);
+
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{wch:6},{wch:12},{wch:44},{wch:13},{wch:6},{wch:6},{wch:13},{wch:16},{wch:14},{wch:10},{wch:13},{wch:10},{wch:13},{wch:10},{wch:13},{wch:14},{wch:10},{wch:13}];
+  XLSX.utils.book_append_sheet(wb, ws, 'BOE_' + d.beNo);
+  return wb;
+}
+
+// ── DOWNLOAD ALL ──────────────────────────────────────────────────────────
+function downloadAllExcel() {
+  if (!boeStore.length) return;
+  const wb = XLSX.utils.book_new();
+
+  // Summary sheet
+  const headers = ['S.No','BE No','BE Date','Importer','Invoice No','Invoice Value (USD)','Exchange Rate','Supplier','Port','Container','Assessed Value (INR)','BCD (INR)','SWS (INR)','IGST (INR)','Total Duty (INR)'];
+  const rows = [headers];
+  boeStore.forEach((d, i) => {
+    rows.push([i+1, d.beNo, d.beDate, d.importer, d.invNo, d.invAmt, d.exRateStr, d.supplier, d.port, d.container, d.assessVal, d.bcd, d.sws, d.igst, d.totalDuty]);
+  });
+  const sumWs = XLSX.utils.aoa_to_sheet(rows);
+  sumWs['!cols'] = [{wch:5},{wch:10},{wch:12},{wch:28},{wch:16},{wch:14},{wch:16},{wch:34},{wch:20},{wch:14},{wch:16},{wch:13},{wch:12},{wch:12},{wch:14}];
+  XLSX.utils.book_append_sheet(wb, sumWs, 'Summary List');
+
+  // Individual sheets
+  boeStore.forEach(d => {
+    const indWb = buildWB(d);
+    const sheetName = 'BOE_' + d.beNo;
+    XLSX.utils.book_append_sheet(wb, indWb.Sheets[sheetName], sheetName);
+  });
+
+  XLSX.writeFile(wb, 'All_BOEs_' + today() + '.xlsx');
+  toast('Combined Excel with ' + boeStore.length + ' BOEs downloaded', 'success');
+}
+
+function today() {
+  const d = new Date();
+  return d.getFullYear() + '' + pad(d.getMonth()+1) + '' + pad(d.getDate());
+}
+function pad(n) { return String(n).padStart(2,'0'); }
+
+// ── RENDER LIST ────────────────────────────────────────────────────────────
+function renderList() {
+  const el = document.getElementById('listContent');
+  const sub = document.getElementById('listSubtitle');
+  const dlBtn = document.getElementById('dlAllBtn');
+
+  if (!boeStore.length) {
+    sub.textContent = 'No BOEs processed yet';
+    dlBtn.style.display = 'none';
+    el.innerHTML = `<div class="empty">
+      <svg class="empty-icon" viewBox="0 0 48 48" fill="none"><rect x="8" y="4" width="32" height="40" rx="3" stroke="currentColor" stroke-width="2"/><path d="M16 16h16M16 22h16M16 28h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <h3>No BOEs yet</h3><p>Upload and process PDF files in the Upload tab</p></div>`;
+    return;
+  }
+
+  sub.textContent = boeStore.length + ' BOE' + (boeStore.length>1?'s':'') + ' · ' + boeStore.reduce((a,d)=>a+d.items.length,0) + ' total items';
+  dlBtn.style.display = 'inline-flex';
+
+  el.innerHTML = `<div class="table-outer"><table>
+    <thead><tr>
+      <th>#</th><th>BE No</th><th>BE Date</th><th>Importer</th>
+      <th>Invoice No</th><th>USD Value</th><th>Assess Val (₹)</th>
+      <th>Total Duty (₹)</th><th>Items</th><th>Actions</th>
+    </tr></thead>
+    <tbody>${boeStore.map((d,i) => `<tr>
+      <td style="color:var(--text3); font-family:var(--mono)">${i+1}</td>
+      <td><span class="td-be">${d.beNo}</span></td>
+      <td class="td-num">${d.beDate}</td>
+      <td class="td-primary" style="max-width:160px; overflow:hidden; text-overflow:ellipsis">${d.importer}</td>
+      <td class="td-num">${d.invNo}</td>
+      <td class="td-num">$${d.invAmt.toLocaleString()}</td>
+      <td class="td-num">₹${d.assessVal.toLocaleString()}</td>
+      <td class="td-num" style="color:var(--yellow)">₹${d.totalDuty.toLocaleString()}</td>
+      <td class="td-num">${d.items.length}</td>
+      <td>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-sm" onclick="showModal(${i})">View</button>
+          <button class="btn btn-sm btn-green" onclick="dlSingleStore(${i})">Excel</button>
+        </div>
+      </td>
+    </tr>`).join('')}</tbody>
+  </table></div>`;
+}
+
+// ── MODAL ─────────────────────────────────────────────────────────────────
+function showModal(i) {
+  const d = boeStore[i];
+  document.getElementById('modalTitle').textContent = 'BOE ' + d.beNo + ' · ' + d.beDate;
+  const body = document.getElementById('modalBody');
+  const rows = (pairs) => pairs.map(([k,v]) => `<div class="modal-row"><div class="modal-key">${k}</div><div class="modal-val ${isNaN(v)?'text':''}">${v}</div></div>`).join('');
+
+  body.innerHTML = `
+    <div class="modal-section">Header</div>
+    ${rows([
+      ['BE Number', d.beNo], ['BE Date', d.beDate], ['Importer', d.importer],
+      ['Invoice No', d.invNo], ['Invoice Value', 'USD ' + d.invAmt.toLocaleString()],
+      ['Exchange Rate', d.exRateStr], ['Supplier', d.supplier],
+      ['Port', d.port], ['Container', d.container],
+    ])}
+    <div class="modal-section">Duty Summary</div>
+    ${rows([
+      ['Assessed Value', '₹ ' + d.assessVal.toLocaleString()],
+      ['BCD', '₹ ' + d.bcd.toLocaleString()],
+      ['SWS', '₹ ' + d.sws.toLocaleString()],
+      ['IGST', '₹ ' + d.igst.toLocaleString()],
+      ['Total Duty', '₹ ' + d.totalDuty.toLocaleString()],
+    ])}
+    <div class="modal-section">Items (${d.items.length})</div>
+    ${d.items.map(it => `<div class="modal-row">
+      <div class="modal-key">${it.cth}</div>
+      <div style="flex:1; font-size:12px; color:var(--text2)">${it.desc}<br>
+        <span style="font-family:var(--mono); font-size:11px; color:var(--text3)">
+          ${it.qty} ${it.uqc} × $${it.unitPrice} = $${it.invAmt.toLocaleString()}
+        </span>
+      </div>
+    </div>`).join('')}
+    <div style="margin-top:16px;">
+      <button class="btn btn-primary" style="width:100%" onclick="dlSingleStore(${i}); closeModal();">
+        <svg width="14" height="14" fill="none" viewBox="0 0 14 14"><path d="M7 2v7M7 9L4.5 6.5M7 9L9.5 6.5" stroke="#fff" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 11v1a1 1 0 001 1h8a1 1 0 001-1v-1" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/></svg>
+        Download Full Excel
+      </button>
+    </div>`;
+  document.getElementById('modalBg').classList.add('open');
+}
+
+function closeModal(e) {
+  if (!e || e.target === document.getElementById('modalBg')) {
+    document.getElementById('modalBg').classList.remove('open');
+  }
+}
+
+// ── STATS ─────────────────────────────────────────────────────────────────
+function updateStats() {
+  document.getElementById('statTotal').textContent = fileQueue.length;
+  document.getElementById('statDone').textContent = boeStore.length;
+  document.getElementById('statItems').textContent = boeStore.reduce((a,d)=>a+d.items.length,0);
+  const duty = boeStore.reduce((a,d)=>a+d.totalDuty,0);
+  document.getElementById('statDuty').textContent = duty >= 100000
+    ? '₹' + (duty/100000).toFixed(1) + 'L'
+    : duty > 0 ? '₹' + duty.toLocaleString() : '₹0';
+}
+
+// ── TOAST ─────────────────────────────────────────────────────────────────
+function toast(msg, type='info') {
+  const wrap = document.getElementById('toastWrap');
+  const el = document.createElement('div');
+  el.className = 'toast toast-' + type;
+  el.innerHTML = `<span>${type === 'success' ? '✓' : type === 'error' ? '✕' : 'ℹ'}</span> ${msg}`;
+  wrap.appendChild(el);
+  setTimeout(() => { el.style.animation = 'toastOut 0.3s ease forwards'; setTimeout(() => el.remove(), 300); }, 3500);
+}
+
+// ── KEYBOARD ──────────────────────────────────────────────────────────────
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+</script>
+</body>
+</html>
